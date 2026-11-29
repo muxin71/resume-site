@@ -3,20 +3,24 @@ import { api } from "../api";
 import KeysPanel from "./KeysPanel";
 import VersionsPanel from "./VersionsPanel";
 import EditorPanel from "./EditorPanel";
+import AssistantPanel from "./AssistantPanel";
+import UploadPanel from "./UploadPanel";
+import ModelsPanel from "./ModelsPanel";
 
 const TABS = [
-  ["keys", "访客密钥"],
-  ["versions", "版本记录"],
-  ["editor", "手动编辑"],
   ["assistant", "简历助手"],
   ["upload", "上传文档"],
+  ["versions", "版本记录"],
+  ["editor", "手动编辑"],
+  ["keys", "访客密钥"],
   ["models", "模型设置"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
 export default function AdminApp() {
+  // 默认打开简历助手
   const [authed, setAuthed] = useState<boolean | null>(null);
-  const [tab, setTab] = useState<Tab>("keys");
+  const [tab, setTab] = useState<Tab>("assistant");
 
   useEffect(() => {
     api("/api/admin/me").then(() => setAuthed(true)).catch(() => setAuthed(false));
@@ -28,7 +32,7 @@ export default function AdminApp() {
   return (
     <div className="min-h-screen font-mono text-sm">
       <header className="border-b border-line bg-panel">
-        <div className="mx-auto flex max-w-6xl items-center gap-6 px-5 py-3">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-6 px-5 py-3">
           <span className="text-green">~/resume/admin</span>
           <nav className="flex gap-1">
             {TABS.map(([id, label]) => (
@@ -52,13 +56,13 @@ export default function AdminApp() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-5 py-8">
+      <main className="mx-auto max-w-7xl px-5 py-8">
         {tab === "keys" && <KeysPanel />}
         {tab === "versions" && <VersionsPanel />}
         {tab === "editor" && <EditorPanel />}
-        {(tab === "assistant" || tab === "upload" || tab === "models") && (
-          <p className="text-dim"># 第 4 阶段实现</p>
-        )}
+        {tab === "assistant" && <AssistantPanel />}
+        {tab === "upload" && <UploadPanel />}
+        {tab === "models" && <ModelsPanel />}
       </main>
     </div>
   );

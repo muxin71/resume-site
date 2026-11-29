@@ -1,6 +1,12 @@
 # 复制为 .dev.vars 后填写（.dev.vars 不会被提交）
 # 线上用：npx wrangler secret put <名字>
+# 大模型 Key：填你用的那家即可，可在后台「模型设置」切换
+ARK_API_KEY=
 DEEPSEEK_API_KEY=
+QWEN_API_KEY=
+KIMI_API_KEY=
+GLM_API_KEY=
+CUSTOM_LLM_API_KEY=
 ADMIN_PASSWORD_HASH=
 ADMIN_TOTP_SECRET=
 SESSION_SECRET=

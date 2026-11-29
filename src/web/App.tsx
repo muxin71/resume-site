@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { Resume } from "../shared/schema";
 import { api, ApiError } from "./api";
 import LockScreen from "./components/LockScreen";
 import ResumeView from "./components/ResumeView";
-import AdminApp from "./admin/AdminApp";
+// 管理后台按需加载：访客不会下载后台代码
+const AdminApp = lazy(() => import("./admin/AdminApp"));
 
 type State =
   | { kind: "loading" }
@@ -12,7 +13,12 @@ type State =
   | { kind: "error"; message: string };
 
 export default function App() {
-  if (location.pathname.startsWith("/admin")) return <AdminApp />;
+  if (location.pathname.startsWith("/admin"))
+    return (
+      <Suspense fallback={<div className="min-h-screen grid place-items-center font-mono text-dim"><span className="caret">loading</span></div>}>
+        <AdminApp />
+      </Suspense>
+    );
   return <VisitorApp />;
 }
 

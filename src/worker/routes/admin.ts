@@ -5,6 +5,9 @@ import { requireAdmin, issueAdminSession, clearSessions, sameOrigin } from "../a
 import { verifyPassword, verifyTotp, generateAccessKey, sha256Hex, randomId } from "../crypto";
 import { getStore, ensureSeeded } from "../store";
 import { parseResume } from "../view";
+import { llmRoutes } from "./llm";
+import { assistantRoutes } from "./assistant";
+import { uploadRoutes } from "./upload";
 import { parse as parseYaml } from "yaml";
 import { Resume } from "../../shared/schema";
 
@@ -40,6 +43,9 @@ adminRoutes.post("/logout", (c) => {
 adminRoutes.use("*", requireAdmin);
 
 adminRoutes.get("/me", (c) => c.json({ admin: true }));
+adminRoutes.route("/llm", llmRoutes);
+adminRoutes.route("/assistant", assistantRoutes);
+adminRoutes.route("/upload", uploadRoutes);
 
 // ---------- 简历（完整，含来源） ----------
 adminRoutes.get("/resume", async (c) => {
