@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0b0f14;
+  --color-panel: #11161d;
+  --color-line: #1f2a37;
+  --color-fg: #c9d1d9;
+  --color-dim: #7d8590;
+  --color-green: #7ee787;
+  --color-cyan: #79c0ff;
+  --color-amber: #e3b341;
+  --color-pink: #ff7b72;
+  --color-violet: #d2a8ff;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", monospace;
+  --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+}
+
+html, body { background: var(--color-bg); color: var(--color-fg); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+::selection { background: #7ee78733; }
+
+/* 细网格背景 */
+.grid-bg {
+  background-image:
+    linear-gradient(to right, #ffffff08 1px, transparent 1px),
+    linear-gradient(to bottom, #ffffff08 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.caret::after { content: "▋"; margin-left: 2px; animation: blink 1s steps(1) infinite; color: var(--color-green); }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes dash { to { stroke-dashoffset: -16; } }
+.flow { stroke-dasharray: 4 4; animation: dash 0.8s linear infinite; }
+
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; color: #111 !important; }
+  .no-print { display: none !important; }
+  .print-plain, .print-plain * { background: transparent !important; color: #111 !important; border-color: #ccc !important; box-shadow: none !important; }
+  section { break-inside: avoid-page; }
+}

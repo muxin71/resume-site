@@ -1,0 +1,72 @@
+# 示例简历（虚构人物，仅用于演示和测试）。
+# 真实简历放在 data-seed/resume.local.yaml（已 gitignore），线上放在 GitHub 私有仓库。
+
+basics:
+  name: 张三
+  title: 后端开发工程师
+  email: zhangsan@example.com
+  phone: 000-0000-0000
+  highlights:
+    - { value: "99.9%", label: "服务可用性", sources: [example] }
+    - { value: "3", label: "通信协议适配", sources: [example] }
+
+education:
+  - { school: 示例大学, college: 计算机学院, degree: 本科, major: 软件工程, start: "2016-09", end: "2020-06", sources: [example] }
+
+skills:
+  - category: 编程语言
+    items:
+      - { text: "熟悉 C++、Python，了解 Rust", sources: [example] }
+  - category: 系统与通信
+    items:
+      - { text: "熟悉 Linux 网络编程与 TCP/UDP", sources: [example] }
+
+work:
+  - id: gateway
+    company: 示例科技有限公司
+    project: 消息网关
+    role: 开发和维护
+    start: "2020-07"
+    end: present
+    stack: [C++, gRPC, Redis]
+    sections:
+      - title: 核心工作
+        bullets:
+          - { text: "设计统一消息网关，上层提供统一接口，底层适配 3 种通信协议", sources: [example] }
+          - { text: "引入连接池与熔断机制，服务可用性达到 99.9%", sources: [example] }
+  - id: tools
+    company: 示例科技有限公司
+    project: 内部效率工具
+    role: 独立开发
+    start: "2021-03"
+    end: "2022-01"
+    stack: [Python]
+    sections:
+      - title: 核心工作
+        bullets:
+          - { text: "开发日志分析脚本，用于线上问题排查", sources: [example] }
+
+architecture:
+  title: 我参与构建的系统
+  nodes:
+    - { id: client, label: 业务服务, layer: 0, col: 0, span: 2, kind: external }
+    - { id: gw, label: 消息网关, sub: "统一接口 · 熔断", layer: 1, col: 0, span: 2, work: gateway, kind: core }
+    - { id: grpc, label: gRPC 适配, layer: 2, col: 0, work: gateway, kind: binding }
+    - { id: mq, label: MQ 适配, layer: 2, col: 1, work: gateway, kind: binding }
+    - { id: tools, label: 效率工具, sub: 日志分析, layer: 1, col: 2, work: tools, kind: module }
+  edges:
+    - { from: client, to: gw }
+    - { from: gw, to: grpc }
+    - { from: gw, to: mq }
+
+awards:
+  - { text: "示例奖项", sources: [example] }
+
+summary:
+  - { text: "这是一份虚构的示例简历", sources: [example] }
+
+sources:
+  example:
+    type: manual
+    title: 示例数据
+    date: "2026-11-29"

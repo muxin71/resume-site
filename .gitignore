@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.dev.vars.*
+*.local
+.DS_Store
+.shots/
+!.dev.vars.example
+
+# 真实简历数据不进公开仓库
+data-seed/*.local.yaml
