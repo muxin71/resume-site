@@ -46,7 +46,7 @@ export default function AdminApp() {
             ))}
           </nav>
           <div className="ml-auto flex gap-4 text-xs">
-            <a href="/" target="_blank" className="text-dim hover:text-cyan">访客视图 ↗</a>
+            <a href="/" target="_blank" className="text-green hover:underline">预览简历 ↗</a>
             <button
               onClick={() => api("/api/admin/logout", { method: "POST" }).then(() => setAuthed(false))}
               className="text-dim hover:text-pink"

@@ -28,7 +28,7 @@ function useTyping(text: string, speed = 70) {
   return { typed: text.slice(0, n), done: n >= text.length };
 }
 
-export default function ResumeView({ resume: r, version }: { resume: Resume; version: { ref: string; date: string } }) {
+export default function ResumeView({ resume: r, version, preview }: { resume: Resume; version: { ref: string; date: string }; preview?: boolean }) {
   const { typed, done } = useTyping("whoami");
   const [term, setTerm] = useState(false);
 
@@ -49,6 +49,12 @@ export default function ResumeView({ resume: r, version }: { resume: Resume; ver
 
   return (
     <div className="min-h-screen">
+      {preview && (
+        <div className="no-print flex items-center justify-center gap-4 bg-amber/15 px-4 py-1.5 font-mono text-xs text-amber">
+          <span>👁 管理员预览 · 版本 {version.ref} · 含手机号，访客视图以密钥权限为准</span>
+          <a href="/admin" className="underline hover:text-fg">← 返回后台</a>
+        </div>
+      )}
       {/* 顶栏 */}
       <header className="no-print sticky top-0 z-20 border-b border-line bg-bg/85 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-5 px-5 py-2.5 font-mono text-xs">

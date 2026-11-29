@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { getStore, ensureSeeded } from "../store";
 import { parseResume, toVisitorResume } from "../view";
-import { issueVisitorSession, readVisitor, clearSessions } from "../auth";
+import { issueVisitorSession, readVisitor, clearSessions, isAdmin } from "../auth";
 import { sha256Hex } from "../crypto";
 
 type KeyRow = {
@@ -74,6 +74,18 @@ publicRoutes.get("/r/:key", async (c) => {
 
 /** 访客读取简历：每次都重新查库，密钥作废即刻生效 */
 publicRoutes.get("/api/resume", async (c) => {
+  // 管理员预览：登录后台的状态下可直接看到完整简历（含手机号），可用 ?ref= 预览任意版本；不记入访问日志
+  if (await isAdmin(c)) {
+    const store = getStore(c.env);
+    await ensureSeeded(store);
+    const v = await store.read(c.req.query("ref") ?? "HEAD");
+    if (!v) return c.json({ error: "version not found" }, 404);
+    return c.json({
+      resume: toVisitorResume(parseResume(v.yaml), { showPhone: true }),
+      version: { ref: v.meta.sha.slice(0, 7), date: v.meta.date },
+      preview: true,
+    });
+  }
   const kid = await readVisitor(c);
   if (!kid) return c.json({ error: "locked" }, 401);
   const row = await c.env.DB.prepare(

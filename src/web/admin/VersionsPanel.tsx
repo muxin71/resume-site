@@ -92,6 +92,7 @@ export default function VersionsPanel() {
               <span className="text-xs text-dim">{v.author} · {fmt(v.date)}</span>
               <span className="flex gap-3 text-xs">
                 <button onClick={() => showChange(v)} className="text-cyan hover:underline">改动</button>
+                <a href={`/?ref=${v.sha}`} target="_blank" className="text-green hover:underline">预览</a>
                 <button
                   onClick={() => {
                     const name = prompt("命名版本（如：投递-某公司-2026.12）");

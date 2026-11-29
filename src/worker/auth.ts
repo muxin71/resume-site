@@ -41,6 +41,13 @@ export const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
   await next();
 };
 
+/** 是否为已登录的管理员（不拦截，仅判断） */
+export async function isAdmin(c: Context<AppEnv>): Promise<boolean> {
+  const t = getCookie(c, ADMIN_COOKIE);
+  const p = t ? await verifyToken<{ role: string; exp: number }>(t, secret(c)) : null;
+  return p?.role === "admin";
+}
+
 export async function readVisitor(c: Context<AppEnv>): Promise<string | null> {
   const t = getCookie(c, VISITOR_COOKIE);
   const p = t ? await verifyToken<{ role: string; kid: string; exp: number }>(t, secret(c)) : null;
