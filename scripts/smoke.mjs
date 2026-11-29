@@ -91,7 +91,8 @@ check("作废后立即失效", r.status === 401);
 r = await fetch(BASE + "/api/admin/keys", { method: "POST", headers: { "content-type": "application/json", origin: "https://evil.example" }, body: "{}" });
 check("跨站请求被拒（CSRF）", r.status === 403);
 
-// ---------- 版本管理 ----------
+// ---------- 版本管理（会写入测试版本，需显式开启：SMOKE_WRITE=1） ----------
+if (process.env.SMOKE_WRITE === "1") {
 r = await admin("/api/admin/resume");
 const baseYaml = r.body.yaml, baseSha = r.body.version.sha;
 r = await admin("/api/admin/validate", { json: { yaml: baseYaml.replace("sources: [", "sources: [nope, ") } });
@@ -129,6 +130,8 @@ check("有密钥绑定时禁止删除命名版本", r.status === 409);
 await admin(`/api/admin/keys/${frozen.id}/revoke`, { method: "POST" });
 r = await admin(`/api/admin/tags/${tagName}`, { method: "DELETE" });
 check("作废密钥后可删除命名版本", r.status === 200);
+
+} else console.log("- 跳过版本写入测试（设置 SMOKE_WRITE=1 开启，会在数据仓库留下测试版本）");
 
 console.log(failed ? `\n${failed} 项失败` : "\n全部通过");
 process.exit(failed ? 1 : 0);

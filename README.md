@@ -15,7 +15,7 @@ node scripts/setup-admin.mjs        # 设置管理员密码，手机验证器扫
 npm run db:migrate:local            # 初始化本地数据库
 npm run dev                         # http://localhost:5173  管理后台 /admin
 npm test                            # 单元测试
-ADMIN_PASSWORD=你的密码 node scripts/smoke.mjs   # 端到端冒烟测试（需先 npm run dev）
+ADMIN_PASSWORD=你的密码 node scripts/smoke.mjs   # 端到端冒烟测试（需先 npm run dev；加 SMOKE_WRITE=1 测试版本写入）
 ```
 
 ## 机密信息
