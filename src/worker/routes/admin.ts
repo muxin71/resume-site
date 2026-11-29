@@ -5,6 +5,8 @@ import { requireAdmin, issueAdminSession, clearSessions, sameOrigin } from "../a
 import { verifyPassword, verifyTotp, generateAccessKey, sha256Hex, randomId } from "../crypto";
 import { getStore, ensureSeeded } from "../store";
 import { parseResume } from "../view";
+import { parse as parseYaml } from "yaml";
+import { Resume } from "../../shared/schema";
 
 export const adminRoutes = new Hono<AppEnv>();
 adminRoutes.use("*", sameOrigin);
@@ -48,11 +50,62 @@ adminRoutes.get("/resume", async (c) => {
   return c.json({ resume: parseResume(v.yaml), yaml: v.yaml, version: v.meta });
 });
 
-// ---------- 版本（基础；对比/回滚在第 3 阶段完善） ----------
+/** 校验 YAML：语法 + 结构 + 来源完整性，返回逐条错误 */
+function validateYaml(yaml: string): { ok: true } | { ok: false; errors: string[] } {
+  let data: unknown;
+  try {
+    data = parseYaml(yaml);
+  } catch (e) {
+    return { ok: false, errors: [`YAML 语法错误：${(e as Error).message.split("\n")[0]}`] };
+  }
+  const r = Resume.safeParse(data);
+  if (r.success) return { ok: true };
+  return { ok: false, errors: r.error.issues.slice(0, 20).map((i) => `${i.path.join(".") || "(根)"}：${i.message}`) };
+}
+
+const PublishInput = z.object({
+  yaml: z.string().min(1).max(500_000),
+  message: z.string().trim().min(1, "请填写修改说明").max(200),
+  baseSha: z.string().optional(), // 编辑时基于的版本，用于检测期间是否有其他修改
+});
+
+adminRoutes.post("/validate", async (c) => {
+  const { yaml } = await c.req.json<{ yaml: string }>();
+  return c.json(validateYaml(yaml ?? ""));
+});
+
+/** 手动编辑发布：校验通过才提交 */
+adminRoutes.post("/resume", async (c) => {
+  const p = PublishInput.safeParse(await c.req.json().catch(() => null));
+  if (!p.success) return c.json({ error: p.error.issues[0].message }, 400);
+  const v = validateYaml(p.data.yaml);
+  if (!v.ok) return c.json({ error: "校验未通过", errors: v.errors }, 422);
+  const store = getStore(c.env);
+  const head = await store.read("HEAD");
+  if (p.data.baseSha && head && head.meta.sha !== p.data.baseSha)
+    return c.json({ error: "编辑期间简历已有新版本，请刷新后重新修改" }, 409);
+  if (head && head.yaml === p.data.yaml) return c.json({ error: "内容没有变化" }, 400);
+  return c.json(await store.commit(p.data.yaml, p.data.message));
+});
+
+// ---------- 版本 ----------
 adminRoutes.get("/versions", async (c) => {
   const store = getStore(c.env);
   await ensureSeeded(store);
-  return c.json({ versions: await store.log(), tags: await store.tags() });
+  const [versions, tags] = await Promise.all([store.log(), store.tags()]);
+  return c.json({ backend: store.backend, versions, tags });
+});
+
+/** 回滚 = 把旧版本内容作为一个新版本提交，历史不丢失 */
+adminRoutes.post("/rollback", async (c) => {
+  const { sha } = await c.req.json<{ sha?: string }>().catch(() => ({ sha: undefined }));
+  if (!sha || !/^[0-9a-f]{40}$/.test(sha)) return c.json({ error: "无效版本" }, 400);
+  const store = getStore(c.env);
+  const target = await store.read(sha);
+  if (!target) return c.json({ error: "版本不存在" }, 404);
+  const head = await store.read("HEAD");
+  if (head?.yaml === target.yaml) return c.json({ error: "与当前版本内容相同" }, 400);
+  return c.json(await store.commit(target.yaml, `revert: 回滚到 ${sha.slice(0, 7)}（${target.meta.message.split("\n")[0]}）`));
 });
 
 const TagInput = z.object({
@@ -69,6 +122,14 @@ adminRoutes.post("/tags", async (c) => {
   if (!(await store.read(p.data.sha))) return c.json({ error: "版本不存在" }, 404);
   if ((await store.tags()).some((t) => t.name === p.data.name)) return c.json({ error: "名称已存在" }, 409);
   return c.json(await store.tag(p.data.name, p.data.sha, p.data.note));
+});
+
+adminRoutes.delete("/tags/:name", async (c) => {
+  const name = c.req.param("name");
+  const used = await c.env.DB.prepare("SELECT label FROM access_keys WHERE version_ref=? AND revoked=0").bind(name).first<{ label: string }>();
+  if (used) return c.json({ error: `仍有有效密钥绑定此版本（${used.label}），请先作废` }, 409);
+  await getStore(c.env).deleteTag(name);
+  return c.json({ ok: true });
 });
 
 // ---------- 访客密钥 ----------

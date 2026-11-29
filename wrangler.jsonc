@@ -15,8 +15,6 @@
   "kv_namespaces": [
     { "binding": "KV", "id": "local-placeholder" }
   ],
-  "vars": {
-    "DATA_BACKEND": "d1"
-  }
+  "vars": {}
   // 机密信息（API Key、管理员密码等）一律用 `wrangler secret put` 写入，本地开发放在 .dev.vars（已 gitignore）
 }

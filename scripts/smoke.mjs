@@ -91,5 +91,44 @@ check("作废后立即失效", r.status === 401);
 r = await fetch(BASE + "/api/admin/keys", { method: "POST", headers: { "content-type": "application/json", origin: "https://evil.example" }, body: "{}" });
 check("跨站请求被拒（CSRF）", r.status === 403);
 
+// ---------- 版本管理 ----------
+r = await admin("/api/admin/resume");
+const baseYaml = r.body.yaml, baseSha = r.body.version.sha;
+r = await admin("/api/admin/validate", { json: { yaml: baseYaml.replace("sources: [", "sources: [nope, ") } });
+check("校验拦截未知来源", r.body.ok === false && r.body.errors.some((e) => e.includes("未知来源")));
+r = await admin("/api/admin/validate", { json: { yaml: "basics: [" } });
+check("校验拦截 YAML 语法错误", r.body.ok === false && r.body.errors[0].includes("语法"));
+
+const edited = baseYaml.replace(/^(summary:\n)/m, "$1  - { text: \"smoke 测试条目\", sources: [" + Object.keys((await admin("/api/admin/resume")).body.resume.sources)[0] + "] }\n");
+r = await admin("/api/admin/resume", { json: { yaml: edited, message: "test: smoke 编辑", baseSha } });
+check("手动编辑发布新版本", r.status === 200 && r.body.sha?.length === 40, r.body.error ?? r.body.sha?.slice(0, 7));
+const editedSha = r.body.sha;
+r = await admin("/api/admin/resume", { json: { yaml: edited + "\n", message: "stale", baseSha } });
+check("基于旧版本的编辑被拒（防覆盖）", r.status === 409);
+
+r = await admin("/api/admin/versions");
+check("版本列表包含新版本", r.body.versions[0].sha === editedSha, `backend=${r.body.backend}, ${r.body.versions.length} 个版本`);
+
+const tagName = `smoke-${Date.now()}`;
+r = await admin("/api/admin/tags", { json: { name: tagName, sha: editedSha } });
+check("冻结命名版本", r.status === 200);
+r = await admin("/api/admin/keys", { json: { label: "smoke-frozen", versionRef: tagName, expiresInDays: 7 } });
+const frozen = r.body;
+r = await admin("/api/admin/rollback", { json: { sha: baseSha } });
+check("回滚生成新版本", r.status === 200 && r.body.message.startsWith("revert"));
+r = await admin("/api/admin/resume");
+check("回滚后内容与原版本一致", r.body.yaml === baseYaml);
+
+const v2 = client();
+await v2(`/r/${frozen.key}`, { redirect: "manual" });
+r = await v2("/api/resume");
+check("冻结版本的密钥仍看到冻结时的内容", JSON.stringify(r.body.resume.summary).includes("smoke 测试条目"), r.body.version?.ref);
+
+r = await admin(`/api/admin/tags/${tagName}`, { method: "DELETE" });
+check("有密钥绑定时禁止删除命名版本", r.status === 409);
+await admin(`/api/admin/keys/${frozen.id}/revoke`, { method: "POST" });
+r = await admin(`/api/admin/tags/${tagName}`, { method: "DELETE" });
+check("作废密钥后可删除命名版本", r.status === 200);
+
 console.log(failed ? `\n${failed} 项失败` : "\n全部通过");
 process.exit(failed ? 1 : 0);

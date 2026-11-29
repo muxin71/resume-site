@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import KeysPanel from "./KeysPanel";
 import VersionsPanel from "./VersionsPanel";
+import EditorPanel from "./EditorPanel";
 
 const TABS = [
   ["keys", "访客密钥"],
   ["versions", "版本记录"],
+  ["editor", "手动编辑"],
   ["assistant", "简历助手"],
   ["upload", "上传文档"],
   ["models", "模型设置"],
@@ -53,6 +55,7 @@ export default function AdminApp() {
       <main className="mx-auto max-w-6xl px-5 py-8">
         {tab === "keys" && <KeysPanel />}
         {tab === "versions" && <VersionsPanel />}
+        {tab === "editor" && <EditorPanel />}
         {(tab === "assistant" || tab === "upload" || tab === "models") && (
           <p className="text-dim"># 第 4 阶段实现</p>
         )}

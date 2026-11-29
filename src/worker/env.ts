@@ -2,7 +2,6 @@ export interface Env {
   DB: D1Database;
   KV: KVNamespace;
   ASSETS: Fetcher;
-  DATA_BACKEND: "d1" | "github";
   // secrets
   SESSION_SECRET: string;
   ADMIN_PASSWORD_HASH: string;
