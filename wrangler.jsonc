@@ -8,12 +8,14 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/r/*"]
   },
+  "workers_dev": true,
+  "preview_urls": false,
   "observability": { "enabled": true },
   "d1_databases": [
-    { "binding": "DB", "database_name": "resume-db", "database_id": "local-placeholder", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "resume-db", "database_id": "9d9e7fb3-39b8-4806-84dd-a2bed69877a5", "migrations_dir": "migrations" }
   ],
   "kv_namespaces": [
-    { "binding": "KV", "id": "local-placeholder" }
+    { "binding": "KV", "id": "e81265e6141c449bba9c44c1addeb155" }
   ],
   "vars": {}
   // 机密信息（API Key、管理员密码等）一律用 `wrangler secret put` 写入，本地开发放在 .dev.vars（已 gitignore）

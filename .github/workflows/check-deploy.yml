@@ -1,0 +1,32 @@
+# 从 GitHub 境外服务器检查线上部署是否正常（国内网络访问不了 workers.dev 时用）
+# 每一步独立成败，不在日志里输出任何响应内容。手动触发，或修改本文件时自动运行。
+name: check-deploy
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/check-deploy.yml"]
+env:
+  URL: https://resume-site.muxin71.workers.dev
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 1 锁定页可访问
+        run: curl -fsS -m 30 "$URL/" | grep -q 'id="root"'
+      - name: 2 无密钥只返回邮箱字段
+        run: curl -fsS -m 30 "$URL/api/public" | python3 -c "import sys,json; d=json.load(sys.stdin); assert list(d)==['email'], list(d)"
+      - name: 3 无密钥时简历接口返回 401
+        run: test "$(curl -s -m 30 -o /dev/null -w '%{http_code}' "$URL/api/resume")" = 401
+      - name: 4 未登录时后台接口返回 401
+        run: test "$(curl -s -m 30 -o /dev/null -w '%{http_code}' "$URL/api/admin/me")" = 401
+      - name: 5 错误密码登录得到正常的 401（而不是超出 CPU 限制的 1102 错误）
+        run: |
+          code=$(curl -s -m 60 -o /tmp/r.json -w '%{http_code}' -X POST "$URL/api/admin/login" \
+            -H "origin: $URL" -H 'content-type: application/json' \
+            -d '{"password":"definitely-wrong-password","totp":"000000"}')
+          echo "status=$code"
+          test "$code" = 401
+          grep -q 'error' /tmp/r.json
+      - name: 6 跨站请求被拒（CSRF）
+        run: test "$(curl -s -m 30 -o /dev/null -w '%{http_code}' -X POST "$URL/api/admin/login" -H 'origin: https://evil.example' -H 'content-type: application/json' -d '{}')" = 403
